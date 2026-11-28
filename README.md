@@ -73,6 +73,11 @@ When it is live, open `https://YOUR-APP.onrender.com/health`. You should see:
 
 ### 2. Run the agent on the Windows PC
 
+**Easiest:** double-click `RemotePC.bat` in the repo root. First run installs
+and asks for the relay URL; every later run just starts the agent.
+`RemotePC.bat key` shows the pairing key, `RemotePC.bat stop` stops the agent.
+The manual PowerShell steps below do the same thing.
+
 ```powershell
 cd agent
 powershell -ExecutionPolicy Bypass -File install.ps1
@@ -124,6 +129,12 @@ Unicode, so the PC's keyboard layout does not matter.
 ---
 
 ## Limits you should know about
+
+- **Latency is dominated by where the relay runs.** Render's default region is
+  Oregon; from India that is a ~500 ms round trip per frame ack. The agent sizes
+  its in-flight window from the measured RTT so throughput stays smooth, but
+  click-to-pixel delay still pays the full trip. For a nearer relay, create the
+  service in Singapore (a region cannot be changed on an existing service).
 
 These are inherent to a user-mode agent, not bugs:
 

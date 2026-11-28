@@ -29,7 +29,14 @@ from capture import ScreenCapture
 CONFIG_DIR = os.path.join(os.environ.get("APPDATA") or os.path.expanduser("~"), "RemotePC")
 CONFIG_PATH = os.path.join(CONFIG_DIR, "config.json")
 
-MAX_IN_FLIGHT = 2          # frames sent but not yet acked
+# Flow control. A delta frame is only correct if every earlier frame arrived,
+# so the viewer acks each one and we cap how many are unacked. A fixed window
+# of 2 caps throughput at 2/RTT: over a 500 ms path that is 4 fps no matter how
+# fast the link is. The window is therefore sized from the measured ack RTT
+# (enough frames to keep the pipe full) with a byte cap against bufferbloat.
+MIN_WINDOW = 2
+MAX_WINDOW = 10
+MAX_BYTES_IN_FLIGHT = 600_000
 ACK_TIMEOUT = 6.0          # a viewer this far behind is treated as stalled
 IDLE_POLL = 0.25
 KEEPALIVE_SECS = 540       # Render free tier sleeps an idle web service
@@ -148,6 +155,9 @@ class Agent:
         self.lock = threading.Condition()
         self.seq = 0
         self.last_ack = 0
+        self.sent = {}               # seq -> (send time, bytes), for RTT + byte cap
+        self.rtt = 0.3               # smoothed ack round-trip, seconds
+        self.window = 4
         self.force_key = True
         self.last_ack_time = time.time()
 
@@ -201,9 +211,18 @@ class Agent:
 
         if t == P.MSG_ACK:
             with self.lock:
+                now = time.time()
                 if payload > self.last_ack:
                     self.last_ack = payload
-                self.last_ack_time = time.time()
+                    entry = self.sent.get(payload)
+                    if entry:
+                        sample = now - entry[0]
+                        self.rtt = 0.8 * self.rtt + 0.2 * sample
+                        self.window = max(MIN_WINDOW, min(MAX_WINDOW,
+                                          int(self.rtt * self.max_fps) + 2))
+                    for k in [k for k in self.sent if k <= payload]:
+                        del self.sent[k]
+                self.last_ack_time = now
                 self.lock.notify_all()
         elif t == P.MSG_REFRESH:
             with self.lock:
@@ -236,6 +255,7 @@ class Agent:
             with self.lock:
                 self.force_key = True
                 self.last_ack = self.seq      # a new viewer must not inherit old backlog
+                self.sent.clear()
                 self._last_cursor = (-2, -2)
                 self.last_ack_time = time.time()
                 self.lock.notify_all()
@@ -301,7 +321,9 @@ class Agent:
                 continue
 
             with self.lock:
-                while (self.seq - self.last_ack) >= MAX_IN_FLIGHT and not self.stop.is_set():
+                while ((self.seq - self.last_ack) >= self.window
+                       or (self.sent and sum(b for _, b in self.sent.values()) >= MAX_BYTES_IN_FLIGHT)
+                       ) and not self.stop.is_set():
                     if not self.connected.is_set() or self.viewers <= 0:
                         break
                     self.lock.wait(0.25)
@@ -309,6 +331,7 @@ class Agent:
                         # Viewer stalled. Resync rather than block forever.
                         log("viewer stalled; resyncing")
                         self.last_ack = self.seq
+                        self.sent.clear()
                         self.force_key = True
                         self.last_ack_time = time.time()
                         break
@@ -344,8 +367,14 @@ class Agent:
             with self.lock:
                 self.seq += 1
                 seq = self.seq
-            if not self.send_enc(P.encode_frame(seq, keyframe, w, h, cur, tiles)):
+            payload = P.encode_frame(seq, keyframe, w, h, cur, tiles)
+            # Registered BEFORE the send: an ack can beat us back here, and a
+            # late registration would leave an entry nothing ever clears.
+            with self.lock:
+                self.sent[seq] = (time.time(), len(payload))
+            if not self.send_enc(payload):
                 with self.lock:
+                    self.sent.pop(seq, None)
                     self.seq -= 1
                 self.cap.invalidate()
                 time.sleep(0.2)
