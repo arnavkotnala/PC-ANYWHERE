@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#121214">
+
+    <com.remotepc.ScreenView
+        android:id="@+id/screen"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <!-- Off-screen sink for the soft keyboard. It must be focusable and have
+         real size, or some IMEs refuse to deliver composing text to it. -->
+    <EditText
+        android:id="@+id/keyboardSink"
+        android:layout_width="1dp"
+        android:layout_height="1dp"
+        android:alpha="0"
+        android:background="@null"
+        android:inputType="textNoSuggestions|textVisiblePassword"
+        android:importantForAutofill="no"
+        android:cursorVisible="false" />
+
+    <TextView
+        android:id="@+id/statusBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:background="#CC000000"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="8dp"
+        android:text="@string/connecting"
+        android:textColor="#E6E6EA"
+        android:textSize="12sp" />
+
+    <LinearLayout
+        android:id="@+id/bottomBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom"
+        android:orientation="vertical"
+        android:background="#E6101014">
+
+        <HorizontalScrollView
+            android:id="@+id/keyBarScroll"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/keyBar"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:padding="6dp" />
+        </HorizontalScrollView>
+
+        <HorizontalScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:padding="6dp">
+
+                <Button android:id="@+id/modeBtn" style="@style/ToolBtn" android:text="@string/mode_touch" />
+                <Button android:id="@+id/kbBtn" style="@style/ToolBtn" android:text="@string/btn_keyboard" />
+                <Button android:id="@+id/keysBtn" style="@style/ToolBtn" android:text="@string/btn_keys" />
+                <Button android:id="@+id/fitBtn" style="@style/ToolBtn" android:text="@string/btn_fit" />
+                <Button android:id="@+id/zoomInBtn" style="@style/ToolBtn" android:text="@string/btn_zoom_in" />
+                <Button android:id="@+id/zoomOutBtn" style="@style/ToolBtn" android:text="@string/btn_zoom_out" />
+                <Button android:id="@+id/refreshBtn" style="@style/ToolBtn" android:text="@string/btn_refresh" />
+                <Button android:id="@+id/disconnectBtn" style="@style/ToolBtnDanger" android:text="@string/btn_disconnect" />
+            </LinearLayout>
+        </HorizontalScrollView>
+    </LinearLayout>
+</FrameLayout>

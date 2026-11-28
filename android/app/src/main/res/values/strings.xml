@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RemotePC</string>
+    <string name="subtitle">Control your Windows PC from this phone.</string>
+    <string name="label_server">Relay server URL</string>
+    <string name="hint_server">your-app.onrender.com</string>
+    <string name="label_key">Pairing key</string>
+    <string name="hint_key">XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX</string>
+    <string name="key_help">Run the agent on your PC with --show-key to see this. Dashes and spaces are optional.</string>
+    <string name="label_quality">Image quality</string>
+    <string name="label_res">Resolution</string>
+    <string name="connect">Connect</string>
+    <string name="connecting">Connecting...</string>
+    <string name="footer_help">Traffic is end-to-end encrypted with your pairing key. The relay server only forwards bytes it cannot read.\n\nAnyone holding the pairing key can control your PC. Reset it with --reset-key if it leaks.</string>
+    <string name="mode_touch">Mode: Touch</string>
+    <string name="mode_pan">Mode: Pan</string>
+    <string name="btn_keyboard">Keyboard</string>
+    <string name="btn_keys">Keys</string>
+    <string name="btn_fit">Fit</string>
+    <string name="btn_zoom_in">Zoom +</string>
+    <string name="btn_zoom_out">Zoom −</string>
+    <string name="btn_refresh">Refresh</string>
+    <string name="btn_disconnect">Disconnect</string>
+    <string name="err_fields">Enter both the server URL and the pairing key.</string>
+</resources>

@@ -1,0 +1,26 @@
+# --- secrets / local config -------------------------------------------------
+# The agent writes its pairing key to %APPDATA%\RemotePC\config.json, never
+# into the repo. These patterns exist so a stray copy cannot be committed.
+config.json
+*.key
+agent/.venv/
+agent/_testout/
+agent/__pycache__/
+*.pyc
+
+# --- android ---------------------------------------------------------------
+android/local.properties
+android/.gradle/
+android/build/
+android/app/build/
+android/.idea/
+*.iml
+.kotlin/
+
+# --- node ------------------------------------------------------------------
+server/node_modules/
+npm-debug.log*
+
+# --- os --------------------------------------------------------------------
+.DS_Store
+Thumbs.db
