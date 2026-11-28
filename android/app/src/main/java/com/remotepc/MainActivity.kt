@@ -55,9 +55,9 @@ class MainActivity : AppCompatActivity() {
             this, android.R.layout.simple_spinner_dropdown_item, WIDTHS.map { it.first })
 
         qualitySpinner.setSelection(
-            QUALITIES.indexOfFirst { it.second == prefs.getInt(K_QUALITY, 55) }.coerceAtLeast(1))
+            QUALITIES.indexOfFirst { it.second == prefs.getInt(K_QUALITY, 55) }.coerceAtLeast(0))
         resSpinner.setSelection(
-            WIDTHS.indexOfFirst { it.second == prefs.getInt(K_WIDTH, 1280) }.coerceAtLeast(1))
+            WIDTHS.indexOfFirst { it.second == prefs.getInt(K_WIDTH, 1280) }.coerceAtLeast(0))
 
         findViewById<Button>(R.id.connectBtn).setOnClickListener {
             val server = serverField.text.toString().trim()

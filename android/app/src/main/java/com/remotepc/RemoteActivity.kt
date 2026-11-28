@@ -16,6 +16,9 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import org.json.JSONObject
 
 /** The control screen: live desktop, gesture input, and an on-screen key bar. */
@@ -33,6 +36,7 @@ class RemoteActivity : AppCompatActivity(), RemoteClient.Listener, ScreenView.In
     private val stickyMods = linkedSetOf<Int>()
     private val modButtons = HashMap<Int, Button>()
     private var suppressWatcher = false
+    private var started = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -46,6 +50,7 @@ class RemoteActivity : AppCompatActivity(), RemoteClient.Listener, ScreenView.In
         keyBarScroll = findViewById(R.id.keyBarScroll)
         screen.sink = this
 
+        applyInsets()
         buildKeyBar(findViewById(R.id.keyBar))
         wireToolbar()
         wireKeyboardSink()
@@ -65,6 +70,31 @@ class RemoteActivity : AppCompatActivity(), RemoteClient.Listener, ScreenView.In
             window.decorView.systemUiVisibility =
                 View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_FULLSCREEN
         }
+    }
+
+    /**
+     * Drawing edge to edge is mandatory from targetSdk 35, so the toolbar would
+     * otherwise sit underneath the navigation bar -- completely unreachable with
+     * 3-button navigation -- and under the soft keyboard once it opens. Pad the
+     * bars by whichever inset is larger rather than letting the window shrink.
+     */
+    private fun applyInsets() {
+        val bottom = findViewById<View>(R.id.bottomBar)
+        ViewCompat.setOnApplyWindowInsetsListener(bottom) { v, insets ->
+            val nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
+            val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+            v.setPadding(v.paddingLeft, v.paddingTop, v.paddingRight, maxOf(nav.bottom, ime.bottom))
+            insets
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(statusBar) { v, insets ->
+            val bars: Insets = insets.getInsets(
+                WindowInsetsCompat.Type.statusBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            v.setPadding(maxOf(v.paddingLeft, bars.left), bars.top,
+                maxOf(v.paddingRight, bars.right), v.paddingBottom)
+            insets
+        }
+        ViewCompat.requestApplyInsets(bottom)
     }
 
     // ------------------------------------------------------------ toolbar --
@@ -198,6 +228,13 @@ class RemoteActivity : AppCompatActivity(), RemoteClient.Listener, ScreenView.In
             }
         })
 
+        sink.setOnEditorActionListener { _, _, event ->
+            // A single-line field reports Enter as an editor action; without
+            // this, Return never reaches the PC from the soft keyboard.
+            if (event == null || event.action == KeyEvent.ACTION_DOWN) tapWithMods(VK.RETURN)
+            true
+        }
+
         sink.setOnKeyListener { _, keyCode, event ->
             if (event.action != KeyEvent.ACTION_DOWN) return@setOnKeyListener false
             // When the sink is empty the IME reports backspace as a key event
@@ -269,6 +306,19 @@ class RemoteActivity : AppCompatActivity(), RemoteClient.Listener, ScreenView.In
         statusBar.visibility = View.VISIBLE
         statusBar.text = message
         statusBar.setTextColor(0xFFE07B7B.toInt())
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Backgrounded: keep acking frames nobody can see and the free-tier
+        // relay pays for it. Drop the socket and pick it up again in onStart.
+        if (!isFinishing) client.close()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (!isFinishing && started) client.connect()
+        started = true
     }
 
     override fun onDestroy() {

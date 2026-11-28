@@ -154,6 +154,7 @@ class Agent:
         self.max_fps = max(1, min(30, int(cfg.get("max_fps", 20))))
         self._stream_thread = None
         self.replaced = False
+        self._last_cursor = (-2, -2)
 
     # -- send helpers -----------------------------------------------------
     def send_enc(self, plaintext):
@@ -235,6 +236,7 @@ class Agent:
             with self.lock:
                 self.force_key = True
                 self.last_ack = self.seq      # a new viewer must not inherit old backlog
+                self._last_cursor = (-2, -2)
                 self.last_ack_time = time.time()
                 self.lock.notify_all()
         elif t == "viewer_left":
@@ -326,14 +328,18 @@ class Agent:
                 time.sleep(0.5)
                 continue
 
-            if not tiles and not keyframe:
-                time.sleep(0.03)          # screen is static; poll gently
-                continue
-
             try:
                 cur = self.cap.screen_to_image(*winput.cursor_pos())
             except Exception:
                 cur = (-1, -1)
+
+            # mss does not capture the pointer, so moving the mouse over a
+            # static screen changes no tiles at all. Skipping those frames
+            # would freeze the cursor drawn on the phone, so a cursor move is
+            # itself a reason to send -- a zero-tile frame is valid and cheap.
+            if not tiles and not keyframe and cur == self._last_cursor:
+                time.sleep(0.03)          # nothing moved; poll gently
+                continue
 
             with self.lock:
                 self.seq += 1
@@ -345,6 +351,7 @@ class Agent:
                 time.sleep(0.2)
                 continue
             self.cap.commit(arr)
+            self._last_cursor = cur
 
             dt = time.perf_counter() - t0
             if dt < min_interval:
