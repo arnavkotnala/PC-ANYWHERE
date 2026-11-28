@@ -165,6 +165,8 @@ class Agent:
         self._stream_thread = None
         self.replaced = False
         self._last_cursor = (-2, -2)
+        self._stat_frames = 0
+        self._stat_t = time.time()
 
     # -- send helpers -----------------------------------------------------
     def send_enc(self, plaintext):
@@ -381,6 +383,15 @@ class Agent:
                 continue
             self.cap.commit(arr)
             self._last_cursor = cur
+
+            # One line every 10 s while streaming: tells you whether lag is the
+            # network (high rtt) or the PC (low fps with low rtt).
+            self._stat_frames += 1
+            now = time.time()
+            if now - self._stat_t >= 10:
+                log("stats: %.1f fps, ack rtt %d ms, window %d" % (
+                    self._stat_frames / (now - self._stat_t), self.rtt * 1000, self.window))
+                self._stat_frames, self._stat_t = 0, now
 
             dt = time.perf_counter() - t0
             if dt < min_interval:
